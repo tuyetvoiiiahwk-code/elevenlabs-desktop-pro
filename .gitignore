@@ -1,0 +1,5 @@
+node_modules/
+output.mp3
+*.mp3
+config.json
+.DS_Store

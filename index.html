@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>ElevenLabs TTS</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 20px;
+    }
+    textarea {
+      width: 100%;
+      height: 140px;
+      font-size: 16px;
+      padding: 10px;
+    }
+    select, button, input[type=range] {
+      margin-top: 8px;
+    }
+    .panel {
+      background: #fff;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    label {
+      font-size: 14px;
+      display: block;
+      margin-top: 6px;
+    }
+    audio {
+      margin-top: 12px;
+      width: 100%;
+    }
+    #status {
+      margin-top: 8px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+<h2>ElevenLabs TTS Desktop</h2>
+
+<div class="panel">
+  <label>Giọng đọc</label>
+  <select id="voiceSelect">
+    <option value="female">Nữ – Rachel</option>
+    <option value="male">Nam – Adam</option>
+    <option value="burt">Burt (Kênh của tôi)</option>
+  </select>
+
+  <label>Mô hình (Model)</label>
+  <select id="modelSelect">
+    <option value="eleven_multilingual_v2.6">Multilingual v2.6 (Newest)</option>
+  </select>
+
+  <label>Độ ổn định: <span id="stabilityVal">0.50</span></label>
+  <input type="range" id="stability" min="0" max="1" step="0.01" value="0.5">
+
+  <label>Độ giống giọng: <span id="similarityVal">0.75</span></label>
+  <input type="range" id="similarity" min="0" max="1" step="0.01" value="0.75">
+
+  <label>Tốc độ đọc: <span id="speedVal">1.00</span></label>
+  <input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="1.0">
+
+  <label>Độ biểu cảm: <span id="styleVal">0.00</span></label>
+  <input type="range" id="style" min="0" max="1" step="0.01" value="0.0">
+</div>
+
+<textarea id="textInput" placeholder="Nhập nội dung cần đọc..."></textarea>
+<button onclick="generate()">Generate</button>
+
+<div id="status">Sẵn sàng</div>
+<audio id="player" controls></audio>
+
+<script>
+  const voiceSelect = document.getElementById("voiceSelect");
+  const modelSelect = document.getElementById("modelSelect");
+
+  const stabilityInput = document.getElementById("stability");
+  const similarityInput = document.getElementById("similarity");
+  const speedInput = document.getElementById("speed");
+  const styleInput = document.getElementById("style");
+
+  const stabilityVal = document.getElementById("stabilityVal");
+  const similarityVal = document.getElementById("similarityVal");
+  const speedVal = document.getElementById("speedVal");
+  const styleVal = document.getElementById("styleVal");
+
+  function loadPreset(voice) {
+    const preset = JSON.parse(localStorage.getItem("preset_" + voice)) || {
+      model: "eleven_multilingual_v2.6",
+      stability: 0.5,
+      similarity: 0.75,
+      speed: 1.0,
+      style: 0.0
+    };
+
+    modelSelect.value = preset.model;
+    stabilityInput.value = preset.stability;
+    similarityInput.value = preset.similarity;
+    speedInput.value = preset.speed;
+    styleInput.value = preset.style;
+
+    stabilityVal.innerText = preset.stability;
+    similarityVal.innerText = preset.similarity;
+    speedVal.innerText = preset.speed;
+    styleVal.innerText = preset.style;
+  }
+
+  voiceSelect.addEventListener("change", () => {
+    loadPreset(voiceSelect.value);
+  });
+
+  stabilityInput.oninput = () => stabilityVal.innerText = stabilityInput.value;
+  similarityInput.oninput = () => similarityVal.innerText = similarityInput.value;
+  speedInput.oninput = () => speedVal.innerText = speedInput.value;
+  styleInput.oninput = () => styleVal.innerText = styleInput.value;
+
+  async function generate() {
+    const text = document.getElementById("textInput").value;
+    if (!text) {
+      document.getElementById("status").innerText = "⚠️ Chưa nhập nội dung";
+      return;
+    }
+
+    const payload = {
+      text,
+      voice: voiceSelect.value,
+      model: modelSelect.value,
+      stability: parseFloat(stabilityInput.value),
+      similarity: parseFloat(similarityInput.value),
+      speed: parseFloat(speedInput.value),
+      style: parseFloat(styleInput.value)
+    };
+
+    localStorage.setItem("preset_" + payload.voice, JSON.stringify({
+      model: payload.model,
+      stability: payload.stability,
+      similarity: payload.similarity,
+      speed: payload.speed,
+      style: payload.style
+    }));
+
+    document.getElementById("status").innerText = "⏳ Đang tạo giọng nói...";
+
+    try {
+      const filePath = await window.ttsAPI.generate(payload);
+      document.getElementById("player").src = filePath;
+      document.getElementById("status").innerText = "✅ Hoàn thành";
+    } catch (e) {
+      document.getElementById("status").innerText = "❌ Lỗi tạo giọng nói";
+    }
+  }
+
+  loadPreset(voiceSelect.value);
+</script>
+
+</body>
+</html>
